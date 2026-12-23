@@ -252,7 +252,6 @@
 
   <script>
     const STORAGE_KEY = 'dojo_portal_kendo_jhs_auto_v1';
-    // ★ここに「デプロイ → 新しいデプロイ（ウェブアプリ）」で出た /exec URL を入れる
     const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxnFe74rTiskfq_T3J3ZnldSYNVhZ-oTiNGcJNJLWlpLBKu-eEc1BTDbzajoYkE-AS5kA/exec';
     const YEAR_START = 2020;
     const YEAR_END = 2050;
@@ -559,6 +558,24 @@
 
       const base = createDefaultState();
       const inc = data.state;
+      const hasMeaningfulData = Boolean(
+        (inc.schedule && inc.schedule.url) ||
+        inc.attendanceUrl ||
+        inc.resultsUrl ||
+        inc.analyticsUrl ||
+        (Array.isArray(inc.expeditions) && inc.expeditions.length) ||
+        (Array.isArray(inc.guardianNotices) && inc.guardianNotices.length) ||
+        (Array.isArray(inc.studentNotices) && inc.studentNotices.length) ||
+        (Array.isArray(inc.videos) && inc.videos.length) ||
+        (Array.isArray(inc.glory) && inc.glory.length)
+      );
+      if (!hasMeaningfulData) {
+        state.gas.lastSyncText = `同期済み（空データのため維持：${new Date().toLocaleTimeString('ja-JP')}）`;
+        saveState();
+        renderAll();
+        return false;
+      }
+
       const prevToken = (state.gas && state.gas.writeToken) || '';
       const prevTab = state.activeTab;
       state = {
@@ -605,7 +622,7 @@
         document.getElementById('gasSyncStatus').textContent = `状態：${state.gas.lastSyncText}`;
         renderAll();
         showToast('GASへ送信しました。数秒後に自動反映されます。', 'success');
-        setTimeout(() => fetchFromGas(false), 2500);
+        setTimeout(() => fetchFromGas(false), 3000);
       } catch (err) {
         showToast(`GAS送信に失敗しました（${err && err.message ? err.message : err}）。`, 'error');
       }
